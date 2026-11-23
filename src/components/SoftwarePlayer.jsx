@@ -35,6 +35,7 @@ export default function SoftwarePlayer({ file }) {
           container: box.current,
           wasmBaseUrl: new URL(`${import.meta.env.BASE_URL}libmedia`, location.href).href.replace(/\/$/, ''),
           enableHardware: true,
+          enableWebGPU: true,
           enableWebCodecs: true,
           enableWorker: true,
           enableAudioWorklet: true,
@@ -100,6 +101,12 @@ export default function SoftwarePlayer({ file }) {
         <div className="absolute inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2 rounded-2xl bg-ink-900 p-5 text-center text-sm leading-relaxed ring-1 ring-ink-700">
           <p className="font-semibold">This file couldn’t be played in the browser.</p>
           <p className="mt-1 text-dim">{error}. Use the download button in the file panel and open it in VLC.</p>
+        </div>
+      )}
+
+      {status === 'ready' && !self.crossOriginIsolated && (
+        <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-ink-900/85 px-4 py-2 text-xs text-dim ring-1 ring-ink-700 backdrop-blur">
+          Single-thread decoding: HD/4K may stutter. Enable the site headers for smoother playback.
         </div>
       )}
 

@@ -88,6 +88,8 @@ function VideoPlayer({ url, file }) {
         <video
           src={url}
           controls
+          playsInline
+          preload="auto"
           onLoadedMetadata={(e) => e.currentTarget.videoWidth === 0 && setSoft(true)}
           onPlaying={checkFrames}
           onError={() => setSoft(true)}
