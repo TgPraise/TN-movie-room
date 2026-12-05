@@ -18,7 +18,7 @@ export default function App() {
     return (
       <main className="mx-auto max-w-2xl px-5 py-14 sm:px-8">
         <header className="mb-10">
-          <h1 className="text-2xl font-extrabold tracking-tight">Holdall</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight">tn-movie-room</h1>
           <p className="mt-1 text-sm text-dim">A shelf for files that never leave your browser.</p>
         </header>
         <DropZone onFiles={add} />
@@ -54,7 +54,7 @@ export default function App() {
         }`}
       >
         <header className="flex h-[4.75rem] shrink-0 items-center pl-20">
-          <h1 className="text-lg font-extrabold tracking-tight">Holdall</h1>
+          <h1 className="text-lg font-extrabold tracking-tight">tn-movie-room</h1>
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-6">

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Eye, Sparkles } from 'lucide-react'
 import { getKind } from '../utils/format'
+import NativePlayer from './NativePlayer'
 
 const SoftwarePlayer = lazy(() => import('./SoftwarePlayer'))
 const TEXT_LIMIT = 64 * 1024
@@ -70,14 +71,6 @@ function Empty({ children }) {
 function VideoPlayer({ url, file }) {
   const [soft, setSoft] = useState(false)
 
-  const checkFrames = (e) => {
-    const v = e.currentTarget
-    setTimeout(() => {
-      const q = v.getVideoPlaybackQuality?.()
-      if (!v.paused && q && q.totalVideoFrames === 0) setSoft(true)
-    }, 1500)
-  }
-
   return (
     <div className="relative h-full w-full">
       {soft ? (
@@ -85,16 +78,7 @@ function VideoPlayer({ url, file }) {
           <SoftwarePlayer file={file} />
         </Suspense>
       ) : (
-        <video
-          src={url}
-          controls
-          playsInline
-          preload="auto"
-          onLoadedMetadata={(e) => e.currentTarget.videoWidth === 0 && setSoft(true)}
-          onPlaying={checkFrames}
-          onError={() => setSoft(true)}
-          className="h-full w-full bg-black object-contain"
-        />
+        <NativePlayer url={url} file={file} onFail={() => setSoft(true)} />
       )}
       <button
         onClick={() => setSoft((s) => !s)}
