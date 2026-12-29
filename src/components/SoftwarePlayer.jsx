@@ -16,21 +16,27 @@ export default function SoftwarePlayer({ file }) {
   const [status, setStatus] = useState('loading') // loading | ready | error
   const [error, setError] = useState('')
   const [ui, setUi] = useState({ playing: false, time: 0, dur: 0, volume: 1, muted: false })
+  const [attempt, setAttempt] = useState(0) // 0: hardware + WebCodecs, 1: pure software
+  const [run, setRun] = useState(0)
   const patch = (p) => setUi((u) => ({ ...u, ...p }))
 
   useEffect(() => {
     let dead = false
+    let loaded = false
     let p
     let ro
+    setStatus('loading')
+    setError('')
+    box.current?.replaceChildren()
     // Deferred so React StrictMode's immediate remount doesn't build two players.
     const t = setTimeout(async () => {
       try {
         p = new AVPlayer({
           container: box.current,
           wasmBaseUrl: new URL(`${import.meta.env.BASE_URL}libmedia`, location.href).href.replace(/\/$/, ''),
-          enableHardware: true,
-          enableWebGPU: true,
-          enableWebCodecs: true,
+          // Attempt 1 avoids GPU/WebCodecs paths in case one of them stalls on this machine.
+          enableHardware: attempt === 0,
+          enableWebCodecs: attempt === 0,
           enableWorker: true,
           enableAudioWorklet: true,
         })
@@ -45,6 +51,7 @@ export default function SoftwarePlayer({ file }) {
         p.on(AVPlayer.Events.ENDED, () => !dead && patch({ playing: false }))
         p.on(AVPlayer.Events.ERROR, (e) => {
           if (dead) return
+          if (!loaded && attempt === 0) return setAttempt(1)
           setError(e?.message || 'Playback failed')
           setStatus('error')
         })
@@ -56,25 +63,38 @@ export default function SoftwarePlayer({ file }) {
 
         await p.load(file)
         if (dead) return
+        loaded = true
         durRef.current = Number(p.getDuration())
         patch({ dur: durRef.current })
         setStatus('ready')
         await p.play()
       } catch (e) {
         if (dead) return
+        if (!loaded && attempt === 0) return setAttempt(1)
         setError(e?.message || 'This file could not be opened')
         setStatus('error')
       }
     }, 60)
 
+    // If opening stalls, retry once in pure-software mode, then report instead of spinning forever.
+    const giveUp = setTimeout(() => {
+      if (dead || loaded) return
+      if (attempt === 0) return setAttempt(1)
+      setError('Opening this file took too long')
+      setStatus('error')
+    }, 25_000)
+
     return () => {
       dead = true
       clearTimeout(t)
+      clearTimeout(giveUp)
       ro?.disconnect()
-      p?.destroy().catch(() => {})
+      try {
+        Promise.resolve(p?.destroy()).catch(() => {})
+      } catch {}
       player.current = null
     }
-  }, [file])
+  }, [file, attempt, run])
 
   const actions = {
     toggle: () => (status === 'ready' ? (ui.playing ? player.current?.pause() : player.current?.play()) : undefined),
@@ -119,7 +139,8 @@ export default function SoftwarePlayer({ file }) {
         {status === 'loading' && (
           <div className="absolute inset-0 grid place-items-center text-sm text-dim">
             <div className="flex items-center gap-3">
-              <Loader2 size={18} className="animate-spin" /> Preparing compatibility player…
+              <Loader2 size={18} className="animate-spin" />
+              {attempt === 0 ? 'Preparing compatibility player…' : 'Still working, trying software mode…'}
             </div>
           </div>
         )}
@@ -128,6 +149,16 @@ export default function SoftwarePlayer({ file }) {
           <div className="absolute inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2 rounded-2xl bg-ink-900 p-5 text-center text-sm leading-relaxed ring-1 ring-ink-700">
             <p className="font-semibold">This file couldn’t be played in the browser.</p>
             <p className="mt-1 text-dim">{error}. Use the download button in the file panel and open it in VLC.</p>
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setAttempt(0)
+                setRun((r) => r + 1)
+              }}
+              className="mt-4 rounded-full bg-mist px-5 py-2 text-xs font-semibold text-ink-950 transition hover:bg-white active:scale-95"
+            >
+              Try again
+            </button>
           </div>
         )}
 
